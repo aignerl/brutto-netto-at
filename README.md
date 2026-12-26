@@ -17,9 +17,24 @@ Dezimalarithmetik mit decimal.js, Kern-Tests mit Vitest, UI-Tests mit Playwright
 
 Kein gehosteter API-Dienst, kein SaaS und keine Übermittlung von Gehalts- oder Familiendaten erforderlich. Eigene Frontends sollen den Kern direkt verwenden können.
 
-## Lizenzentscheidung offen
+## Lizenzen
 
-Apache-2.0 wird vorgeschlagen, ist aber noch nicht vom Projektinhaber bestätigt. Bis zur Aufnahme einer LICENSE-Datei wird keine allgemeine Open-Source-Nutzungslizenz eingeräumt. Die öffentliche Sichtbarkeit allein erlaubt keine beliebige Weiterverwendung.
+- Berechnungskern (`packages/core/**`): **LGPL-3.0-only**, einschließlich der ergänzend anwendbaren GPL-3.0-Bedingungen.
+- Referenz-Frontend (`apps/web/**`), Beispiele, Dokumentation und Projektwerkzeuge: **MIT**, soweit keine abweichende Kennzeichnung besteht.
+- Lizenztexte und genaue Abgrenzung: [LICENSE](LICENSE).
+
+Eigene Frontends dürfen geschlossen bleiben. Bei Verwendung des LGPL-Kerns sind dessen Bedingungen einzuhalten, insbesondere Quellcodezugang für weitergegebene Änderungen und Austauschbarkeit der Bibliothek. Ein Browser-Bundle hebt diese Pflichten nicht auf. Kein Zwang zu einem Pull Request, Beiträge sind willkommen.
+
+## Mitarbeit und lokale Prüfung
+
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Beiträge per Fork und Pull Request, mit `git commit -s`. Keine zusätzlichen Urheberrechtsübertragungen oder CLA.
+
+```sh
+npm ci
+npm run check
+```
+
+Das aktuelle TypeScript-Grundgerüst prüft nur einen ausdrücklich nicht implementierten Ergebnisvertrag, nicht österreichische Lohnberechnungen. Die CI prüft Tests, Typen, Build und Lizenz-/Projektdateien. Browser-Tests folgen mit dem ersten ausführbaren Frontend.
 
 ## Rechtliche und fachliche Grenzen
 

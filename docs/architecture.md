@@ -14,7 +14,7 @@ Jahresregeln getrennt versionieren. Keine Werte allein aus früheren Entwurfsnot
 
 ## Geplanter Ablauf
 
-1. Lizenz bestätigen.
+1. Lizenzaufteilung bestätigt: LGPL-3.0-only für den Kern, MIT für das Frontend und Projektwerkzeuge.
 2. Reproduzierbares Monorepo mit TypeScript, decimal.js, Vue/Vite, Vitest und Playwright aufsetzen.
 3. Eingabe-/Ergebnistypen und unterstützten Standardfall festlegen.
 4. Jahresparameter mit präziser Quellen- und Gültigkeitsprüfung erfassen.

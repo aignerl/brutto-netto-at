@@ -1,0 +1,49 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+  dco:
+    name: DCO
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR commit sign-offs
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, re
+          page = 1
+          count = 0
+          while True:
+              url = f"https://api.github.com/repos/{os.environ['REPOSITORY']}/pulls/{os.environ['PR_NUMBER']}/commits?per_page=100&page={page}"
+              req = urllib.request.Request(url, headers={'Authorization': 'Bearer '+os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
+              with urllib.request.urlopen(req) as r: commits = json.load(r)
+              for item in commits:
+                  author = item['commit']['author']
+                  required = f"Signed-off-by: {author['name']} <{author['email']}>".casefold()
+                  lines = [line.strip().casefold() for line in item['commit']['message'].splitlines()]
+                  if required not in lines: raise SystemExit('Missing author DCO sign-off: '+item['sha'])
+                  count += 1
+              if len(commits) < 100: break
+              page += 1
+          if not count: raise SystemExit('No PR commits checked')
+          print('All PR commits carry author DCO sign-offs:', count)
+          PY

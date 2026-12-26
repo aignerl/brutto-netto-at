@@ -1,0 +1,12 @@
+# Lizenzaufteilung
+
+Copyright (c) 2026 Lukas Aigner und Beitragende.
+
+`packages/core/**` steht unter SPDX-License-Identifier: LGPL-3.0-only.
+Es gelten die GNU Lesser General Public License Version 3 und die darin einbezogenen Bedingungen der GNU General Public License Version 3. Volltexte: LICENSES/LGPL-3.0-only.txt und LICENSES/GPL-3.0-only.txt.
+
+`apps/web/**`, `examples/**`, `docs/**`, `.github/**`, `scripts/**` und andere Projektdateien stehen unter MIT, sofern in einer Datei nicht ausdrücklich anders angegeben. Volltext: LICENSES/MIT.txt.
+
+Drittkomponenten behalten ihre eigenen Lizenzen. Logos und Marken werden nicht durch die Softwarelizenz freigegeben. Keine Pflicht zur Übertragung des Urheberrechts. Beiträge werden unter der für den Zielpfad geltenden Lizenz eingereicht.
+
+Die Lizenz ist keine fachliche Freigabe und schließt zwingende gesetzliche Rechte nicht aus. Ein eigenes Frontend darf unabhängig lizenziert sein, muss bei Verbindung mit dem Kern aber die LGPL-Pflichten beachten.
