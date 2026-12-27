@@ -16,7 +16,10 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm ci --prefix apps/web --ignore-scripts
       - run: npm run check
+      - run: cd apps/web && npx playwright install --with-deps chromium
+      - run: npm run test:e2e
   dco:
     name: DCO
     runs-on: ubuntu-latest

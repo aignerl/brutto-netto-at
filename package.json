@@ -6,13 +6,23 @@
   "license": "MIT",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit && npm --prefix apps/web run typecheck",
+    "build": "tsc -p tsconfig.build.json && npm --prefix apps/web run build",
+    "dev": "npm --prefix apps/web run dev",
+    "test:e2e": "npm --prefix apps/web run test:e2e",
+    "example": "node examples/node/calculate.mjs",
     "policy": "node scripts/check-policy.mjs",
     "check": "npm run policy && npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "~5.9.3",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.5"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0",
+    "vue": "^3.5.48"
   }
 }
