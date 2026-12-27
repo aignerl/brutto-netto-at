@@ -4,16 +4,16 @@
 
 ## Status
 
-Frühe Konzeptphase. Noch kein implementierter oder fachlich freigegebener Lohnrechenkern. Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden.
+Erste lauffähige experimentelle Implementierung für den eingeschränkten Standardfall 2026 (2.000 bis 12.500 EUR Monatsbrutto). Noch keine unabhängige fachliche Freigabe. 2027 wird ausdrücklich abgewiesen. Details: [Regelwerk und Grenzen](docs/rules-2026.md). Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden.
 
 ## Architektur
 
-- `packages/core`: geplanter TypeScript-Berechnungskern, unabhängig von UI, Server und Netzwerk.
-- `apps/web`: geplantes Vue-3/Vite-Referenz-Frontend, Berechnung direkt im Browser.
-- `examples/node`: geplantes Beispiel zur lokalen Verwendung ohne Oberfläche.
+- `packages/core`: TypeScript-Berechnungskern, unabhängig von UI, Server und Netzwerk.
+- `apps/web`: Vue-3/Vite-Referenz-Frontend, Berechnung direkt im Browser.
+- `examples/node`: ausführbares Beispiel zur lokalen Verwendung ohne Oberfläche.
 - `docs`: Architektur, fachlicher Umfang und Freigabeprozess.
 
-Dezimalarithmetik mit decimal.js, Kern-Tests mit Vitest, UI-Tests mit Playwright sind vorgesehen. Noch keine Pakete oder ausführbare Berechnung veröffentlicht.
+Dezimalarithmetik mit decimal.js, Kern-/Adaptertests mit Vitest und Browserprüfungen mit Playwright. Noch kein npm-Paket oder öffentlicher Rechnerdienst veröffentlicht.
 
 Kein gehosteter API-Dienst, kein SaaS und keine Übermittlung von Gehalts- oder Familiendaten erforderlich. Eigene Frontends sollen den Kern direkt verwenden können.
 
@@ -31,10 +31,16 @@ Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Beiträge per Fork und Pull Request, m
 
 ```sh
 npm ci
+npm ci --prefix apps/web
 npm run check
+npm run example
+npm run dev
+# optional: Browser installieren und Tests ausführen
+(cd apps/web && npx playwright install chromium)
+npm run test:e2e
 ```
 
-Das aktuelle TypeScript-Grundgerüst prüft nur einen ausdrücklich nicht implementierten Ergebnisvertrag, nicht österreichische Lohnberechnungen. Die CI prüft Tests, Typen, Build und Lizenz-/Projektdateien. Browser-Tests folgen mit dem ersten ausführbaren Frontend.
+Die CI prüft Tests, Typen, Build, Browserabläufe und Lizenz-/Projektdateien. Erfolgreiche Tests sind keine unabhängige fachliche Freigabe. Statische Frontend-Ausgabe: `apps/web/dist`. Zur LGPL-konformen Auslieferung Quellcode, Lizenztexte und Anleitung zum Neuaufbau/Austausch des Kerns mitgeben. `npm run build` baut die Anwendung aus dem bereitgestellten Quellcode neu.
 
 ## Rechtliche und fachliche Grenzen
 
