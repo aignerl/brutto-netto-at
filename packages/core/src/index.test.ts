@@ -7,7 +7,7 @@ describe('public calculation boundary', () => {
     expect(calculate(input).status).toBe('experimental');
   });
   it('rejects unverified years instead of falling back', () => {
-    const result = calculate({ ...input, year: 2027 });
+    const result = calculate({ ...input, year: 2028 });
     expect(result.status).toBe('unsupported');
     expect(result).not.toHaveProperty('monthly');
   });
