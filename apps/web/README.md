@@ -38,21 +38,22 @@ Erfolg:
   monthly: Amounts,
   specialPayments: { first: Amounts, second: Amounts },
   annual: Amounts,
+  monthlyVaries?: boolean, monthlyPeriods?: { months: number[], amounts: Amounts, familyBonus: string }[],
   warnings: string[], sources: { title: string, url: string }[]
 }
 // Amounts = { gross: string, socialInsurance: string, incomeTax: string, net: string }
 // Beträge ausschließlich als Dezimalstrings mit exakt zwei Nachkommastellen.
 ```
 
-Fehler: `{ status: 'unsupported' | 'invalid', year: number, message: string }`. Der Adapter unterstützt vorübergehend auch den bisherigen `not-implemented`-Stub. Er prüft das Laufzeitformat, wandelt Exceptions in einen lokalen Fehlerzustand um und zeigt niemals Ersatzbeträge. 2027 ist zusätzlich vor dem Kernaufruf gesperrt. Keine Ergebnisse aus einem vorherigen Eingabestand: Jede Eingabeänderung löscht das sichtbare Ergebnis.
+Fehler: `{ status: 'unsupported' | 'invalid', year: number, message: string }`. Der Adapter unterstützt vorübergehend auch den bisherigen `not-implemented`-Stub. Er prüft das Laufzeitformat, wandelt Exceptions in einen lokalen Fehlerzustand um und zeigt niemals Ersatzbeträge. Über die Unterstützung eines Jahres entscheidet allein der Kern; die Oberfläche bietet 2026 und 2027 an, der Kern lehnt jedes Jahr ohne geprüfte Parameter ab. Keine Ergebnisse aus einem vorherigen Eingabestand: Jede Eingabeänderung löscht das sichtbare Ergebnis.
 
 Die vier Ergebnisansichten zeigen den laufenden Monat, 13. Bezug, 14. Bezug und das gesamte Jahr jeweils mit Brutto, Sozialversicherung, Lohnsteuer und Netto. Alle Jahreswerte kommen aus dem Kern und werden nicht aus einem Monatsnetto hochgerechnet.
 
 ## Umfang und Prüfgrenze
 
-Experimenteller Standardfall 2026 mit zwölf laufenden und zwei gleich hohen Sonderbezügen, ganzjähriger Beschäftigung, ohne Kinder, Pendlerbegünstigungen, Sachbezüge, Freibeträge und Altersausnahmen. Nicht unterstützte Erweiterungen sind im aufklappbaren Bereich deaktiviert. Kein Netto-Brutto, keine Arbeitgeberrechnung.
+Experimentell für 2026 und 2027 mit zwölf laufenden und zwei gleich hohen Sonderbezügen und ganzjähriger Beschäftigung. Bundesland des Beschäftigungsorts (alle neun Länder), für 2027 der Beginn des Dienstverhältnisses. Optional unter „Weitere Faktoren“: Beschäftigtengruppe, Sachbezug, Freibetrag laut Mitteilung, Alleinverdiener-/Alleinerzieherabsetzbetrag, Pendlerpauschale/Pendlereuro und Familienbonus Plus je Kind mit Monatsbereichen. Unterscheiden sich Monate, zeigt das Ergebnis eine Monatstabelle. Keine Altersausnahmen, kein unterjähriger Eintritt, kein Netto-Brutto, keine Arbeitgeberrechnung.
 
-Die Browsertests prüfen Desktop und Mobil, Eingabevalidierung, 2027-Sperre, deaktivierte Zusatzfaktoren, veraltete Ergebnislöschung, fehlende Speicherung und Seitenfehler. Solange der Kern nur den bisherigen Stub liefert, prüfen sie den ehrlichen Nichtverfügbarkeitszustand; nach Integration eines experimentellen Ergebnisses werden zusätzlich die Ergebnisumschalter durchlaufen. Screenshots werden in `test-results/` erzeugt. Ein separater, ausdrücklich synthetischer Browsertest ersetzt ausschließlich im Test den Kernaufruf und prüft alle vier Erfolgsansichten einschließlich sehr langer Jahresbeträge. Seine Zahlen sind keine fachlichen Erwartungswerte und gelangen nicht in den Produktionscode. Ein bestandener UI-Test ersetzt keine fachliche Validierung des Kerns.
+Die Browsertests prüfen Desktop und Mobil, Eingabevalidierung, die 2027-Berechnung mit Bundesland, die Pflichtangabe zum Beginn des Dienstverhältnisses bei geringem Einkommen, Familienbonus mit abweichenden Monaten, die Sperre von 75/25 für 2026, Fehlerhinweise bei Detailbeträgen, veraltete Ergebnislöschung, fehlende Speicherung und Seitenfehler. Solange der Kern nur den bisherigen Stub liefert, prüfen sie den ehrlichen Nichtverfügbarkeitszustand; nach Integration eines experimentellen Ergebnisses werden zusätzlich die Ergebnisumschalter durchlaufen. Screenshots werden in `test-results/` erzeugt. Ein separater, ausdrücklich synthetischer Browsertest ersetzt ausschließlich im Test den Kernaufruf und prüft alle vier Erfolgsansichten einschließlich sehr langer Jahresbeträge. Seine Zahlen sind keine fachlichen Erwartungswerte und gelangen nicht in den Produktionscode. Ein bestandener UI-Test ersetzt keine fachliche Validierung des Kerns.
 
 ## Lizenz und Weitergabe
 

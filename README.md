@@ -4,7 +4,7 @@
 
 ## Status
 
-Erste lauffähige experimentelle Implementierung für den eingeschränkten Standardfall 2026 (2.000 bis 12.500 EUR Monatsbrutto). Noch keine unabhängige fachliche Freigabe. 2027 wird ausdrücklich abgewiesen. Details: [Regelwerk und Grenzen](docs/rules-2026.md). Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden.
+Experimentelle Implementierung für 2026 und 2027 (2.000 bis 12.500 EUR Monatsbrutto) mit optionalen Detailangaben: Sachbezug, Lohnsteuerfreibetrag, Familienbonus Plus, Alleinverdiener-/Alleinerzieherabsetzbetrag, Pendlerpauschale/Pendlereuro und Beschäftigtengruppe. Nicht belegte oder mehrdeutige Konstellationen werden abgewiesen, Dienstgeberkosten sind nicht implementiert. Noch keine unabhängige fachliche Freigabe. Details: [Regelwerk und Grenzen](docs/rules-2026.md), [Quellenrecherche 2026/2027 mit Zitaten](docs/research-details-2026-2027.md). Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden.
 
 ## Architektur
 
