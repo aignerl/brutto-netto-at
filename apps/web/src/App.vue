@@ -17,6 +17,7 @@ const employmentStart = ref<'' | 'on-or-before-2026-12-31' | 'from-2027-01-01'>(
 const details = reactive({
   category: 'salaried' as 'salaried' | 'wage-earner',
   benefit: '', allowance: '',
+  specialPaymentRollup: false,
   soleKind: '' as '' | 'sole-earner' | 'single-parent', soleChildren: 1,
   commuter: false, commuterType: 'small' as 'small' | 'large', distanceKm: 25, days: '11+' as '11+' | '8-10' | '4-7',
   children: [] as ChildForm[],
@@ -51,6 +52,7 @@ function submit() {
   if (year.value >= 2027 && employmentStart.value) request.employmentStart = employmentStart.value;
   if (benefit !== undefined) request.benefitInKindMonthly = benefit;
   if (allowance !== undefined) request.taxAllowanceAnnual = allowance;
+  if (details.specialPaymentRollup) request.specialPaymentRollup = true;
   if (details.soleKind) request.soleEarner = { kind: details.soleKind, children: Number(details.soleChildren) };
   if (details.commuter) request.commuter = { type: details.commuterType, distanceKm: Number(details.distanceKm), daysPerMonth: details.days };
   if (details.children.length) request.children = details.children.map(c => ({
@@ -80,7 +82,7 @@ function submit() {
       <form class="input-panel panel" @submit.prevent="submit" novalidate>
         <div class="panel-kicker">01 / DEINE ANGABEN</div>
         <h2>Dein Gehalt im Überblick</h2>
-        <p class="subtle">Ganzjährig vollversichert, unter 60, 2.000 bis 12.500 € Monatsbrutto. Optionale Angaben unter „Weitere Faktoren“.</p>
+        <p class="subtle">Ganzjährig vollversichert, unter 60, 551,11 bis 12.500 € Monatsbrutto. Optionale Angaben unter „Weitere Faktoren“.</p>
         <label for="gross" class="field-label">Monatliches Bruttogehalt</label>
         <div class="money-input"><input id="gross" v-model="gross" inputmode="decimal" type="text" autocomplete="off" spellcheck="false" aria-describedby="gross-help input-error" :aria-invalid="!!inputError"><span aria-hidden="true">EUR</span></div>
         <p id="gross-help" class="field-help">12 Monatsgehälter plus 2 Sonderzahlungen in Höhe je eines Monatsbruttos. Eingabe ohne Tausendertrennzeichen.</p>
@@ -93,6 +95,7 @@ function submit() {
           <p class="field-help">Die Arbeitslosenversicherung bei geringem Einkommen hängt 2027 davon ab (§ 11 Abs. 6 AMPFG).</p></div>
         <details class="advanced"><summary>Weitere Faktoren <span>Optional</span></summary>
           <p>Nur ausfüllen, was laut Erklärung beim Arbeitgeber, Freibetragsmitteilung oder Sachbezugsbewertung bereits feststeht. Anspruchsvoraussetzungen prüft der Rechner nicht.</p>
+          <label><input v-model="details.specialPaymentRollup" type="checkbox"> Freiwillige Aufrollung von Urlaubs- und Weihnachtsgeld durch den Arbeitgeber berücksichtigen</label>
           <div class="field-grid">
             <div><label for="category" class="field-label">Beschäftigtengruppe</label><select id="category" v-model="details.category"><option value="salaried">Angestellte</option><option value="wage-earner">Arbeiter</option></select></div>
             <div><label for="benefit" class="field-label">Sachbezug pro Monat (bewertet)</label><input id="benefit" v-model="details.benefit" inputmode="decimal" type="text" autocomplete="off" placeholder="leer = keiner"></div>

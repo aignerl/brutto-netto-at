@@ -53,6 +53,8 @@ export interface CalculationRequest {
    * implies a start on 1 Jan 2027 for the latter.
    */
   employmentStart?: 'on-or-before-2026-12-31' | 'from-2027-01-01';
+  /** Model the employer's optional recalculation on the last special payment (§ 77 Abs. 4 EStG). */
+  specialPaymentRollup?: boolean;
 }
 export interface Amounts { gross: string; socialInsurance: string; incomeTax: string; net: string }
 export interface MonthlyPeriod { months: number[]; amounts: Amounts; familyBonus: string }
@@ -100,7 +102,8 @@ const TAIL_WARNINGS = [
   'Jahreswerte sind die Summe modellierter Abrechnungen, nicht das Ergebnis einer Arbeitnehmerveranlagung. SV-Rückerstattung und Zuschlag zum Verkehrsabsetzbetrag nicht enthalten.',
   'E-card-Serviceentgelt und weitere individuelle Abzüge nicht enthalten. Beschäftigungsort, nicht Wohnort, bestimmt den Wohnbauförderungsbeitrag.',
 ];
-const REQUEST_KEYS = ['year', 'grossMonthly', 'region', 'employmentCategory', 'benefitInKindMonthly', 'taxAllowanceAnnual', 'children', 'soleEarner', 'commuter', 'employmentStart'];
+export const GROSS_MONTHLY_RANGE = Object.freeze({ min: '551.11', max: '12500' });
+const REQUEST_KEYS = ['year', 'grossMonthly', 'region', 'employmentCategory', 'benefitInKindMonthly', 'taxAllowanceAnnual', 'children', 'soleEarner', 'commuter', 'employmentStart', 'specialPaymentRollup'];
 const DETAIL_KEYS = REQUEST_KEYS.slice(3);
 
 class Reject extends Error { constructor(readonly status: Failure['status'], message: string) { super(message); } }
@@ -231,7 +234,10 @@ function compute(request: CalculationRequest, p: YearParameters): ExperimentalRe
   const yearlyCredits = traffic.plus(soleEarner).plus(commute.euro);
   const taxByMonth = bonus.map(fb => rounded(positive(tariffTax.minus(fb.mul(12)).minus(yearlyCredits)).div(12)));
 
-  // Special payments: unchanged method of the 2026 core, cash amount only.
+  // With 12 identical regular amounts, gross annual sixth is twice regular contributory pay.
+  const sixth = contributionPay.mul(2);
+  const exempt = sixth.lte(p.special.sixthExemption);
+  if (request.specialPaymentRollup === true && sixth.gt(25000)) unsupported('Die Sonderzahlungsaufrollung wird nur bis zu einem Jahressechstel von 25.000 EUR modelliert.');
   const cap = new D(p.insuranceCapSpecialAnnual);
   const firstBase = D.min(gross, cap), secondBase = D.min(gross, positive(cap.minus(firstBase)));
   const specialAlv = unemploymentRate(p, gross, start);
@@ -239,8 +245,12 @@ function compute(request: CalculationRequest, p: YearParameters): ExperimentalRe
   const sv1 = specialSv(firstBase), sv2 = specialSv(secondBase);
   const base1 = gross.minus(sv1), base2 = gross.minus(sv2);
   const free = new D(p.special.allowance);
-  const tax1 = rounded(positive(base1.minus(free)).mul(p.special.rate));
-  const tax2 = rounded(positive(base2.minus(positive(free.minus(base1)))).mul(p.special.rate));
+  const tax1 = exempt ? new D(0) : rounded(positive(base1.minus(free)).mul(p.special.rate));
+  const ordinaryTax2 = exempt ? new D(0) : rounded(positive(base2.minus(positive(free.minus(base1)))).mul(p.special.rate));
+  const totalBase = base1.plus(base2);
+  const rollupTax = rounded(D.min(positive(totalBase.minus(free)).mul(p.special.rate), positive(totalBase.minus(p.special.rollupBaseFloor)).mul('0.30')));
+  // Attribute the recalculation, including any refund, to the last special payment.
+  const tax2 = request.specialPaymentRollup && !exempt && rollupTax.lt(tax1.plus(ordinaryTax2)) ? rollupTax.minus(tax1) : ordinaryTax2;
 
   const amounts = (g: Dec, s: Dec, t: Dec): Amounts => ({ gross: money(g), socialInsurance: money(s), incomeTax: money(t), net: money(g.minus(s).minus(t)) });
   const periods: MonthlyPeriod[] = [];
@@ -261,6 +271,8 @@ function compute(request: CalculationRequest, p: YearParameters): ExperimentalRe
 
   const usesDetails = DETAIL_KEYS.some(k => r[k] !== undefined);
   const warnings = [...BASE_WARNINGS, usesDetails ? DETAILS_WARNING : NO_DETAILS_WARNING, ...TAIL_WARNINGS, ...p.warnings];
+  if (!tax2.eq(ordinaryTax2)) warnings.push('Die freiwillige Aufrollung (§ 77 Abs. 4 EStG) reduziert die Lohnsteuer auf Sonderzahlungen. Eine Erstattung wird beim 14. Bezug ausgewiesen.');
+  else if (!exempt && !request.specialPaymentRollup && rollupTax.lt(tax1.plus(ordinaryTax2))) warnings.push('Ohne freiwillige Aufrollung durch den Arbeitgeber (§ 77 Abs. 4 EStG). Für eine Vergleichsrechnung kann sie unter „Weitere Faktoren“ aktiviert werden.');
   if (monthlyVaries) warnings.push('Die Monatsbeträge unterscheiden sich wegen des Familienbonus Plus. "monthly" zeigt den häufigsten Monatswert (bei Gleichstand den des früheren Monats); alle Monate stehen in monthlyPeriods, der Jahreswert summiert sie.');
   else if (periods.length > 1) warnings.push('Der Familienbonus Plus ist nicht in allen Monaten gleich hoch, die Auszahlung ändert sich dadurch aber nicht, weil die Lohnsteuer bereits ohne ihn bzw. in allen Monaten 0,00 EUR beträgt. Ein nicht ausgeschöpfter Familienbonus wird im Lohnsteuerabzug nicht erstattet.');
   if (benefit.gt(0)) warnings.push('Sachbezug erhöht Sozialversicherung und Lohnsteuer, wird aber nicht ausgezahlt. Brutto und Netto sind Geldbeträge. Sonderzahlungen ohne Sachbezugsanteil.');
@@ -313,8 +325,8 @@ export function calculate(request: CalculationRequest): CalculationResult {
   if (gross.lte(0)) return fail('invalid', 'Bruttogehalt muss positiv sein.');
   const params = Object.prototype.hasOwnProperty.call(YEARS, year) ? YEARS[year] : undefined;
   if (!params) return fail('unsupported', 'Dieses Berechnungsjahr ist noch nicht implementiert und fachlich geprüft.');
-  // Narrow scope deliberately excludes low-pay sixth adjustments (§ 77 Abs. 4 EStG) and higher special-payment tiers.
-  if (gross.lt(2000) || gross.gt(12500)) return fail('unsupported', 'Die erste experimentelle Version unterstützt 2.000 bis 12.500 € Monatsbrutto. Niedriglohn-Sonderzahlungsregeln und höhere Sonderzahlungstarife folgen gesondert.');
+  if (request.specialPaymentRollup !== undefined && typeof request.specialPaymentRollup !== 'boolean') return fail('invalid', 'specialPaymentRollup muss true oder false sein.');
+  if (gross.lt(GROSS_MONTHLY_RANGE.min) || gross.gt(GROSS_MONTHLY_RANGE.max)) return fail('unsupported', 'Der Rechner unterstützt 551,11 bis 12.500 € Monatsbrutto. Geringfügige Beschäftigung und höhere Sonderzahlungstarife sind nicht abgedeckt.');
   try { return compute(request, params); }
   catch (e) { if (e instanceof Reject) return fail(e.status, e.message); throw e; }
 }
