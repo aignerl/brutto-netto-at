@@ -55,4 +55,25 @@ describe('full-year low wage and special payments', () => {
     expect(calculate({ year: 2027, grossMonthly: '1000', region: 'vienna' }).status).toBe('invalid');
     expect(result(2027, '1000', { employmentStart: 'from-2027-01-01' }).monthly.net).toBe('836.30');
   });
+  it('does not trigger the rollup through a rounding-only difference', () => {
+    const ordinary = result(2026, '3030');
+    expect(ordinary.specialPayments.second.incomeTax).toBe('150.77');
+    expect(ordinary.warnings.join(' ')).not.toContain('Ohne freiwillige Aufrollung');
+    expect(result(2026, '3030', { specialPaymentRollup: false })).toEqual(ordinary);
+    const elected = result(2026, '3030', { specialPaymentRollup: true });
+    expect(elected.annual).toEqual(ordinary.annual);
+    expect(elected.warnings.join(' ')).toContain('ändert die Lohnsteuer auf Sonderzahlungen in diesem Fall nicht');
+  });
+  it('includes regular taxable benefits in the annual sixth but not in special cash pay', () => {
+    const r = result(2026, '1000', { benefitInKindMonthly: '400' });
+    expect(r.specialPayments.first).toEqual({ gross: '1000.00', socialInsurance: '141.20', incomeTax: '14.33', net: '844.47' });
+    expect(result(2026, '1000').specialPayments.first.incomeTax).toBe('0.00');
+  });
+  it('guards the rollup scope and validates its type', () => {
+    const base = { year: 2026, grossMonthly: '12500', region: 'vienna', benefitInKindMonthly: '1' } as const;
+    expect(calculate({ ...base, specialPaymentRollup: true }).status).toBe('unsupported');
+    expect(calculate({ ...base, specialPaymentRollup: 'true' as unknown as boolean }).status).toBe('invalid');
+    expect(calculate({ year: 2027, grossMonthly: '551.10', region: 'vienna', employmentStart: referenceStart }).status).toBe('unsupported');
+    expect(result(2027, '551.11').specialPayments.first.incomeTax).toBe('0.00');
+  });
 });

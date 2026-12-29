@@ -248,9 +248,13 @@ function compute(request: CalculationRequest, p: YearParameters): ExperimentalRe
   const tax1 = exempt ? new D(0) : rounded(positive(base1.minus(free)).mul(p.special.rate));
   const ordinaryTax2 = exempt ? new D(0) : rounded(positive(base2.minus(positive(free.minus(base1)))).mul(p.special.rate));
   const totalBase = base1.plus(base2);
-  const rollupTax = rounded(D.min(positive(totalBase.minus(free)).mul(p.special.rate), positive(totalBase.minus(p.special.rollupBaseFloor)).mul('0.30')));
+  const normalTotalTax = positive(totalBase.minus(free)).mul(p.special.rate);
+  const cappedTotalTax = positive(totalBase.minus(p.special.rollupBaseFloor)).mul('0.30');
+  const rollupTax = rounded(cappedTotalTax);
+  // Compare before rounding so the sum of two rounded withholdings cannot trigger the cap.
+  const beneficialRollup = !exempt && cappedTotalTax.lt(normalTotalTax) && rollupTax.lt(tax1.plus(ordinaryTax2));
   // Attribute the recalculation, including any refund, to the last special payment.
-  const tax2 = request.specialPaymentRollup && !exempt && rollupTax.lt(tax1.plus(ordinaryTax2)) ? rollupTax.minus(tax1) : ordinaryTax2;
+  const tax2 = request.specialPaymentRollup && beneficialRollup ? rollupTax.minus(tax1) : ordinaryTax2;
 
   const amounts = (g: Dec, s: Dec, t: Dec): Amounts => ({ gross: money(g), socialInsurance: money(s), incomeTax: money(t), net: money(g.minus(s).minus(t)) });
   const periods: MonthlyPeriod[] = [];
@@ -269,10 +273,11 @@ function compute(request: CalculationRequest, p: YearParameters): ExperimentalRe
   const monthlyVaries = monthsByTax.size > 1;
   const annualTax = taxByMonth.reduce((a, b) => a.plus(b), new D(0)).plus(tax1).plus(tax2);
 
-  const usesDetails = DETAIL_KEYS.some(k => r[k] !== undefined);
+  const usesDetails = DETAIL_KEYS.some(k => k === 'specialPaymentRollup' ? request.specialPaymentRollup === true : r[k] !== undefined);
   const warnings = [...BASE_WARNINGS, usesDetails ? DETAILS_WARNING : NO_DETAILS_WARNING, ...TAIL_WARNINGS, ...p.warnings];
   if (!tax2.eq(ordinaryTax2)) warnings.push('Die freiwillige Aufrollung (§ 77 Abs. 4 EStG) reduziert die Lohnsteuer auf Sonderzahlungen. Eine Erstattung wird beim 14. Bezug ausgewiesen.');
-  else if (!exempt && !request.specialPaymentRollup && rollupTax.lt(tax1.plus(ordinaryTax2))) warnings.push('Ohne freiwillige Aufrollung durch den Arbeitgeber (§ 77 Abs. 4 EStG). Für eine Vergleichsrechnung kann sie unter „Weitere Faktoren“ aktiviert werden.');
+  else if (!request.specialPaymentRollup && beneficialRollup) warnings.push('Ohne freiwillige Aufrollung durch den Arbeitgeber (§ 77 Abs. 4 EStG). Für eine Vergleichsrechnung kann sie unter „Weitere Faktoren“ aktiviert werden.');
+  else if (request.specialPaymentRollup) warnings.push('Die freiwillige Aufrollung (§ 77 Abs. 4 EStG) ändert die Lohnsteuer auf Sonderzahlungen in diesem Fall nicht.');
   if (monthlyVaries) warnings.push('Die Monatsbeträge unterscheiden sich wegen des Familienbonus Plus. "monthly" zeigt den häufigsten Monatswert (bei Gleichstand den des früheren Monats); alle Monate stehen in monthlyPeriods, der Jahreswert summiert sie.');
   else if (periods.length > 1) warnings.push('Der Familienbonus Plus ist nicht in allen Monaten gleich hoch, die Auszahlung ändert sich dadurch aber nicht, weil die Lohnsteuer bereits ohne ihn bzw. in allen Monaten 0,00 EUR beträgt. Ein nicht ausgeschöpfter Familienbonus wird im Lohnsteuerabzug nicht erstattet.');
   if (benefit.gt(0)) warnings.push('Sachbezug erhöht Sozialversicherung und Lohnsteuer, wird aber nicht ausgezahlt. Brutto und Netto sind Geldbeträge. Sonderzahlungen ohne Sachbezugsanteil.');
