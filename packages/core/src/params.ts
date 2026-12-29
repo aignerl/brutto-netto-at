@@ -59,6 +59,15 @@ export interface YearParameters {
   unemployment: UnemploymentScale;
   /** Shown when a child is declared with share 1 although other shares exist (eligibility not checked). */
   familyBonusFullShareNote?: string;
+  /**
+   * Geringfügigkeitsgrenze (ASVG § 5 Abs. 2), monthly, inclusive: an employment is marginal if the
+   * monthly pay "nicht übersteigt" this amount. Only set for years with a verified legal basis.
+   */
+  marginalThresholdMonthly: string;
+  /** Legal basis of the threshold for this year (customer-readable). */
+  marginalThresholdBasis: string;
+  /** Sources cited only in results of the marginal-employment branch. */
+  marginalSources: readonly { title: string; url: string }[];
   warnings: readonly string[];
   sources: readonly { title: string; url: string }[];
 }
@@ -77,7 +86,35 @@ const RIS = (law: string, para: string, date: string) =>
   `https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=${law}&Paragraf=${para}&FassungVom=${date}`;
 const LR = (abfrage: string, nr: string, date: string) =>
   `https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=${abfrage}&Gesetzesnummer=${nr}&FassungVom=${date}`;
-const ESTG = '10004570', ASVG = '10008147', AMPFG = '10008903', WBFG = '20010012';
+const ESTG = '10004570', ASVG = '10008147', AMPFG = '10008903', WBFG = '20010012', ALVG = '10008407', AKG = '10008787';
+const RIS_ART1 = (law: string, para: string, date: string) =>
+  `https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=${law}&Artikel=1&Paragraf=${para}&FassungVom=${date}`;
+
+/**
+ * Marginal employment (geringfügige Beschäftigung), employee side. Sources retrieved 2026-12-29,
+ * quotes and hashes in docs/research-marginal-2026-2027.md. Shared norms cited in the year's version.
+ * The ÖGK pages carry "Stand: 01.01.2026" also when retrieved for 2027; their titles say so explicitly.
+ */
+const marginalCommonSources = (date: string) => [
+  { title: `ASVG § 5 Abs. 1 Z 2, Abs. 2 und 3: Geringfügigkeit (Fassung ${date})`, url: RIS(ASVG, '5', date) },
+  { title: `ASVG § 7 Z 3 lit. a: nur Teilversicherung in der Unfallversicherung (Fassung ${date})`, url: RIS(ASVG, '7', date) },
+  { title: `ASVG § 49 Abs. 2: Sonderzahlungen nur bei ausdrücklicher Erfassung Entgelt (Fassung ${date})`, url: RIS(ASVG, '49', date) },
+  { title: `ASVG § 51 Abs. 3: Unfallversicherungsbeitrag zur Gänze vom Dienstgeber (Fassung ${date})`, url: RIS(ASVG, '51', date) },
+  { title: `ASVG § 53a: Beiträge bei geringfügiger Beschäftigung, Pauschalbeitrag bei Vollversicherung (Fassung ${date})`, url: RIS(ASVG, '53a', date) },
+  { title: `ASVG § 58 Abs. 2: Beitragsschuld des Dienstgebers, nicht für den Beitragsteil bei Beschäftigung nach § 5 Abs. 2 (Fassung ${date})`, url: RIS(ASVG, '58', date) },
+  { title: `ASVG § 471f: mehrfache geringfügige Beschäftigung (Fassung ${date})`, url: RIS(ASVG, '471f', date) },
+  { title: `ASVG § 19a: Selbstversicherung bei geringfügiger Beschäftigung (Fassung ${date})`, url: RIS(ASVG, '19a', date) },
+  { title: `AlVG § 1 Abs. 2 lit. d: keine Arbeitslosenversicherung bei Geringfügigkeit (Fassung ${date})`, url: RIS_ART1(ALVG, '1', date) },
+  { title: `AKG § 17 Abs. 2: Ausnahmen von der Umlagepflicht, geringfügig Beschäftigte nicht genannt (Fassung ${date})`, url: RIS(AKG, '17', date) },
+  { title: `AKG § 61 Abs. 2 bis 4: Umlage von der KV-Beitragsgrundlage, Einbehalt nur bei Beitragsschuld nach § 58 Abs. 2 ASVG; keine AK-Umlage abgeleitet (Fassung ${date})`, url: RIS(AKG, '61', date) },
+  { title: `Wohnbauförderungsbeitragsgesetz 2018 § 2 Abs. 1: Bemessungsgrundlage nur bei KV- oder PV-Pflichtversicherung (Fassung ${date})`, url: RIS(WBFG, '2', date) },
+  { title: `EStG § 33 Abs. 1: Tarif (Fassung ${date})`, url: RIS(ESTG, '33', date) },
+  { title: `EStG § 66: Lohnsteuertarif (Fassung ${date})`, url: RIS(ESTG, '66', date) },
+  { title: `EStG § 67 Abs. 1: Freigrenze Jahressechstel (Fassung ${date})`, url: RIS(ESTG, '67', date) },
+  { title: `EStG § 41 Abs. 1: Pflichtveranlagung (Fassung ${date})`, url: RIS(ESTG, '41', date) },
+  { title: 'ÖGK: Arbeiterkammerumlage (Stand 01.01.2026, abgerufen 29.12.2026: keine AK für geringfügig Beschäftigte)', url: 'https://www.oegk.at/cdscontent/?contentid=10007.904611&portal=oegkdgportal' },
+  { title: 'ÖGK: Wohnbauförderungsbeitrag (Stand 01.01.2026, abgerufen 29.12.2026: kein WF für geringfügig Beschäftigte)', url: 'https://www.oegk.at/cdscontent/?contentid=10007.905054&portal=oegkdgportal' },
+];
 
 const commuterAllowance = {
   small: [[20, 40, '696'], [40, 60, '1356'], [60, null, '2016']],
@@ -125,7 +162,7 @@ const HOUSING_2027 = housing('2027-01-01');
 
 export const YEARS: Readonly<Record<number, YearParameters>> = Object.freeze({
   2026: {
-    year: 2026, ruleVersion: 'at-2026-0.3.0',
+    year: 2026, ruleVersion: 'at-2026-0.4.0',
     taxBands: [['13539', '0'], ['21992', '0.2'], ['36458', '0.3'], ['70365', '0.4'], ['104859', '0.48'], ['1000000', '0.5']],
     topRate: '0.55', advertisingFlatRate: '132',
     trafficCredit: '496', increasedTrafficCredit: { amount: '853', fullUpTo: '15069', phaseOutEnd: '16056' },
@@ -136,6 +173,15 @@ export const YEARS: Readonly<Record<number, YearParameters>> = Object.freeze({
     insuranceCapMonthly: '6930', insuranceCapSpecialAnnual: '13860',
     health: '0.0387', pension: '0.1025', chamber: '0.005', housing: HOUSING_2026,
     unemployment: { kind: 'single', bands: [['2225', '0'], ['2427', '0.01'], ['2630', '0.02']], top: '0.0295' },
+    // ASVG § 5 Abs. 2 with § 810 Abs. 3 (BGBl. I Nr. 25/2025): 2025 amount (BGBl. II Nr. 417/2024) not multiplied for 2026.
+    marginalThresholdMonthly: '551.10',
+    marginalThresholdBasis: '§ 5 Abs. 2 ASVG mit § 810 Abs. 3 ASVG (BGBl. I Nr. 25/2025): für 2026 nicht vervielfacht, es gilt der zuletzt festgestellte Betrag 2025 von 551,10 € (BGBl. II Nr. 417/2024) fort',
+    marginalSources: [
+      ...marginalCommonSources('2026-01-01'),
+      { title: 'ASVG § 810 Abs. 3: Geringfügigkeitsgrenze 2026 nicht zu vervielfachen (BGBl. I Nr. 25/2025)', url: RIS(ASVG, '810', '2026-01-01') },
+      { title: 'BGBl. II Nr. 417/2024: § 5 Abs. 2 ASVG für 2025 mit 551,10 €', url: 'https://www.ris.bka.gv.at/eli/bgbl/II/2024/417' },
+      { title: 'ÖGK: Geringfügigkeit (Stand 01.01.2026, Grenze 551,10 €)', url: 'https://www.oegk.at/cdscontent/?contentid=10007.904882&portal=oegkdgportal' },
+    ],
     warnings: [],
     sources: [
       ...commonSources('2026-01-01'),
@@ -147,7 +193,7 @@ export const YEARS: Readonly<Record<number, YearParameters>> = Object.freeze({
     ],
   },
   2027: {
-    year: 2027, ruleVersion: 'at-2027-0.4.0',
+    year: 2027, ruleVersion: 'at-2027-0.5.0',
     // BGBl. II Nr. 260/2026 (Inflationsanpassungsverordnung 2027) § 3.
     taxBands: [['13846', '0'], ['22491', '0.2'], ['37285', '0.3'], ['71960', '0.4'], ['107236', '0.48'], ['1000000', '0.5']],
     topRate: '0.55', advertisingFlatRate: '132',
@@ -171,6 +217,18 @@ export const YEARS: Readonly<Record<number, YearParameters>> = Object.freeze({
       started: [['2327', '0.01'], ['2539', '0.02'], ['2751', null]],
       unresolvedMessage: 'Für diesen Fall rechnen wir 2027 bewusst nicht: Bei einem ab 1.1.2027 begonnenen Dienstverhältnis mit einem Monatsbezug (einschließlich Sachbezug) oder einer Sonderzahlung über 2.539 bis 2.751 € ist der Beitrag zur Arbeitslosenversicherung derzeit nicht eindeutig geklärt. Der Gesetzeswortlaut (§ 11 Abs. 6 AMPFG) spricht für 2 Prozent, Gesetzesmaterialien und Tarifsystem der Sozialversicherung für 2,95 Prozent. Statt einen der beiden Werte zu raten, zeigen wir kein Ergebnis, bis die Frage fachlich geprüft ist. Verbindlich auskunftsfähig sind die ÖGK oder Ihre Lohnverrechnung. Dienstverhältnisse, die schon am 31.12.2026 bestanden, und alle anderen Einkommenshöhen werden weiterhin berechnet.',
     },
+    // ASVG § 5 Abs. 2 with § 824 Abs. 2a (BGBl. I Nr. 62/2026): not multiplied for 2027, stays at the 2026 level.
+    // Confirmed by ÖGK "Veränderliche Werte 2027"; BGBl. II Nr. 386/2026 lists no new § 5 Abs. 2 amount.
+    marginalThresholdMonthly: '551.10',
+    marginalThresholdBasis: '§ 5 Abs. 2 ASVG mit § 824 Abs. 2a ASVG (BGBl. I Nr. 62/2026): für 2027 nicht vervielfacht, es gilt der Betrag von 551,10 € (BGBl. II Nr. 417/2024, 2026 nicht vervielfacht) fort',
+    marginalSources: [
+      ...marginalCommonSources('2027-01-01'),
+      { title: 'ASVG § 824 Abs. 2a: Geringfügigkeitsgrenze 2027 nicht zu vervielfachen (BGBl. I Nr. 62/2026)', url: RIS(ASVG, '824', '2027-01-01') },
+      { title: 'ASVG § 810 Abs. 3: Geringfügigkeitsgrenze 2026 nicht zu vervielfachen (Ausgangsbetrag)', url: RIS(ASVG, '810', '2027-01-01') },
+      { title: 'BGBl. II Nr. 417/2024: § 5 Abs. 2 ASVG für 2025 mit 551,10 € (Ursprung des fortgeltenden Betrags)', url: 'https://www.ris.bka.gv.at/eli/bgbl/II/2024/417' },
+      { title: 'BGBl. II Nr. 386/2026: Kundmachung der festen Beträge 2027, kein neuer Betrag für § 5 Abs. 2 ASVG', url: 'https://www.ris.bka.gv.at/eli/bgbl/II/2026/386' },
+      { title: 'ÖGK: Veränderliche Werte 2027 (Geringfügigkeitsgrenze monatlich 551,10 €)', url: 'https://www.oegk.at/cdscontent/?contentid=10007.914292&portal=oegkdgportal' },
+    ],
     familyBonusFullShareNote: 'Familienbonus zur Gänze (Anteil 1) 2027: zulässig, wenn es nur einen Anspruchsberechtigten gibt (§ 33 Abs. 3a Z 2 lit. c EStG) oder ein haushaltszugehöriges Kind das 4. Lebensjahr noch nicht vollendet hat bzw. gleichgestellt erhöhte Familienbeihilfe bezogen wird (lit. a). Sonst sind bei zwei Anspruchsberechtigten nur 75/25 oder je die Hälfte möglich (lit. b). Nach dem 4. Geburtstag ist eine neue Erklärung beim Arbeitgeber nötig (§ 129 Abs. 6 Z 5 EStG). Geburtsdaten und Anspruchsberechtigte werden nicht geprüft.',
     warnings: [],
     sources: [

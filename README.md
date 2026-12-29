@@ -4,7 +4,7 @@
 
 ## Status
 
-Experimentelle Implementierung für 2026 und 2027 (551,11 bis 12.500 EUR Monatsbrutto) mit optionalen Detailangaben: Sachbezug, Lohnsteuerfreibetrag, Familienbonus Plus, Alleinverdiener-/Alleinerzieherabsetzbetrag, Pendlerpauschale/Pendlereuro und Beschäftigtengruppe. Nicht belegte oder mehrdeutige Konstellationen werden abgewiesen, Dienstgeberkosten sind nicht implementiert. Noch keine unabhängige fachliche Freigabe. Details: [Regelwerk und Grenzen](docs/rules-2026.md), [Quellenrecherche 2026/2027 mit Zitaten](docs/research-details-2026-2027.md). Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden.
+Experimentelle Implementierung für 2026 und 2027 (vollversichert 551,11 bis 12.500 EUR Monatsbrutto; darunter nur der einfache Fall einer einzigen geringfügigen Beschäftigung mit ausdrücklicher Bestätigung, [Quellen](docs/research-marginal-2026-2027.md)) mit optionalen Detailangaben: Sachbezug, Lohnsteuerfreibetrag, Familienbonus Plus, Alleinverdiener-/Alleinerzieherabsetzbetrag, Pendlerpauschale/Pendlereuro und Beschäftigtengruppe. Nicht belegte oder mehrdeutige Konstellationen werden abgewiesen, Dienstgeberkosten sind nicht implementiert. Noch keine unabhängige fachliche Freigabe. Details: [Regelwerk und Grenzen](docs/rules-2026.md), [Quellenrecherche 2026/2027 mit Zitaten](docs/research-details-2026-2027.md). Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden.
 
 ## Architektur
 

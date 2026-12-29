@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 // The payroll implementation remains exclusively in the LGPL core.
 import { calculate, type CalculationRequest } from '../../../packages/core/src/index.ts';
+import { YEARS as CORE_YEARS } from '../../../packages/core/src/params.ts';
 export type Request = CalculationRequest;
 export interface Amounts { gross: string; socialInsurance: string; incomeTax: string; net: string }
 export interface MonthlyPeriod { months: number[]; amounts: Amounts; familyBonus: string }
 export interface ExperimentalResult {
   status: 'experimental'; year: number; ruleVersion: string; currency: 'EUR';
+  /** Optional for older cores; 'marginal' marks geringfügige Beschäftigung. */
+  employmentType?: 'full' | 'marginal'; marginalThresholdMonthly?: string;
   monthly: Amounts; specialPayments: { first: Amounts; second: Amounts }; annual: Amounts;
   /** Optional for older cores; present when months differ (e.g. family bonus not all year). */
   monthlyVaries?: boolean; monthlyPeriods?: MonthlyPeriod[];
@@ -15,6 +18,11 @@ export interface Failure { status: 'unsupported' | 'invalid' | 'error'; year: nu
 export type Result = ExperimentalResult | Failure;
 /** Years the UI offers. The core decides; it rejects every year without reviewed parameters. */
 export const YEARS = [2026, 2027] as const;
+/** Geringfügigkeitsgrenze of a year as stored in the core (display only); null if the core has none. */
+export function marginalThreshold(year: number): string | null {
+  const p = Object.prototype.hasOwnProperty.call(CORE_YEARS, year) ? CORE_YEARS[year] : undefined;
+  return typeof p?.marginalThresholdMonthly === 'string' ? p.marginalThresholdMonthly : null;
+}
 const amountKeys = ['gross', 'socialInsurance', 'incomeTax', 'net'] as const;
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null; }
 function isAmounts(value: unknown): value is Amounts {
@@ -43,6 +51,7 @@ export function adaptResult(value: unknown, year: number): Result {
       isAmounts(value.monthly) && isAmounts(value.annual) && isRecord(value.specialPayments) &&
       isAmounts(value.specialPayments.first) && isAmounts(value.specialPayments.second) &&
       (value.monthlyPeriods === undefined || isPeriods(value.monthlyPeriods)) &&
+      (value.employmentType === undefined || value.employmentType === 'full' || value.employmentType === 'marginal') &&
       Array.isArray(value.warnings) && value.warnings.every(w => typeof w === 'string') &&
       Array.isArray(value.sources) && value.sources.every(s => isRecord(s) && typeof s.title === 'string' && typeof s.url === 'string' && /^https?:\/\//.test(s.url))) {
     return value as unknown as ExperimentalResult;

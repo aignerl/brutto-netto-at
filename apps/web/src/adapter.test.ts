@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../packages/core/src/index.ts', () => ({ calculate: vi.fn() }));
 import { calculate } from '../../../packages/core/src/index.ts';
-import { adaptResult, formatMonths, normalizeGross, normalizeOptionalAmount, runCalculation } from './adapter';
+import { adaptResult, formatMonths, marginalThreshold, normalizeGross, normalizeOptionalAmount, runCalculation } from './adapter';
 describe('input boundary', () => {
   it('accepts German decimals without guessing thousands separators', () => {
     expect(normalizeGross(' 3500,50 ')).toBe('3500.50');
@@ -43,5 +43,14 @@ describe('core adapter', () => {
   it('handles core exceptions without substitute amounts', () => {
     vi.mocked(calculate).mockImplementationOnce(() => { throw new Error('test'); });
     expect(runCalculation({year: 2026, grossMonthly: '3500', region: 'other'}).status).toBe('error');
+  });
+  it('reads the marginal threshold from the core parameters and validates employmentType', () => {
+    expect(marginalThreshold(2026)).toBe('551.10');
+    expect(marginalThreshold(2027)).toBe('551.10');
+    expect(marginalThreshold(2028)).toBeNull();
+    const amounts = { gross: '400.00', socialInsurance: '0.00', incomeTax: '0.00', net: '400.00' };
+    const valid = { status: 'experimental', year: 2027, ruleVersion: 'x', currency: 'EUR', monthly: amounts, annual: amounts, specialPayments: { first: amounts, second: amounts }, warnings: [], sources: [] };
+    expect(adaptResult({ ...valid, employmentType: 'marginal' }, 2027).status).toBe('experimental');
+    expect(adaptResult({ ...valid, employmentType: 'mini' }, 2027).status).toBe('error');
   });
 });
