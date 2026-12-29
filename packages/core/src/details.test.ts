@@ -18,7 +18,7 @@ const status = (request: unknown) => calculate(request as CalculationRequest).st
 describe('2027 rule set (BGBl. II 260/2026, BGBl. II 386/2026, BGBl. I 62/2026)', () => {
   it('computes the 2027 standard case with 2027 tariff and traffic credit', () => {
     const r = ok({ year: 2027, ...base });
-    expect(r.ruleVersion).toBe('at-2027-0.4.0');
+    expect(r.ruleVersion).toBe('at-2027-0.5.0');
     expect(r.monthly).toEqual({ gross: '3500.00', socialInsurance: '632.45', incomeTax: '396.44', net: '2471.11' });
     expect(r.breakdown.annualTariffTax).toBe('5265.28');
     expect(r.breakdown.annualTaxCredits.traffic).toBe('508.00');

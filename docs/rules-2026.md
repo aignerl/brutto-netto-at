@@ -4,9 +4,9 @@ SPDX-License-Identifier: MIT
 
 ## Umfang und Status
 
-Technisch implementiert, **nicht unabhängig fachlich freigegeben**. Ganzjährig vollversicherte Arbeitnehmer unter 60, zwölf gleich hohe laufende Bezüge und zwei getrennte gleich hohe Sonderzahlungen. Beschäftigungsort Wien oder übriges Österreich. Keine individuellen Begünstigungen oder Sonderfälle. Monatsbrutto nur 551,11 bis einschließlich 12.500 EUR. Keine Arbeitgeberkosten, inverse Netto-Brutto-Suche oder Pensionen. Kein E-card-Serviceentgelt. Jahresansicht summiert die modellierten Auszahlungen und ist keine Veranlagungsberechnung.
+Technisch implementiert, **nicht unabhängig fachlich freigegeben**. Ganzjährig vollversicherte Arbeitnehmer unter 60, zwölf gleich hohe laufende Bezüge und zwei getrennte gleich hohe Sonderzahlungen. Beschäftigungsort Wien oder übriges Österreich. Keine individuellen Begünstigungen oder Sonderfälle. Monatsbrutto vollversichert 551,11 bis einschließlich 12.500 EUR, darunter nur der einfache Fall der geringfügigen Beschäftigung (siehe unten). Keine Arbeitgeberkosten, inverse Netto-Brutto-Suche oder Pensionen. Kein E-card-Serviceentgelt. Jahresansicht summiert die modellierten Auszahlungen und ist keine Veranlagungsberechnung.
 
-Die Untergrenze schließt geringfügige Beschäftigung aus. Die Freigrenze für Sonderzahlungen gilt automatisch. Die freiwillige Aufrollung durch den Arbeitgeber nach § 77 Abs. 4 EStG ist ein eigener, standardmäßig deaktivierter Schalter. Die Obergrenze des Geldbruttos hält zwei gleich hohe Sonderzahlungen im modellierten 6-%-Tarif. Es wird nicht stillschweigend mit 2026-Daten für 2027 gerechnet.
+Die Untergrenze des vollversicherten Bereichs liegt einen Cent über der Geringfügigkeitsgrenze. Jedes Monatsentgelt über der Grenze ist vollversichert und wird bis zur Obergrenze von 12.500 EUR normal gerechnet, auch im Niedriglohnbereich; nicht jedes niedrige Einkommen ist geringfügig. Die Freigrenze für Sonderzahlungen gilt automatisch. Die freiwillige Aufrollung durch den Arbeitgeber nach § 77 Abs. 4 EStG ist ein eigener, standardmäßig deaktivierter Schalter. Die Obergrenze des Geldbruttos hält zwei gleich hohe Sonderzahlungen im modellierten 6-%-Tarif. Es wird nicht stillschweigend mit 2026-Daten für 2027 gerechnet.
 
 ## Quellen und Regeln
 
@@ -36,7 +36,7 @@ Diese Rundung ist eine explizite experimentelle Entscheidung, kein bereits unabh
 
 ## Erweiterung: Detailangaben und Berechnungsjahr 2027
 
-Quellen, Zitate und Status je Wert: [research-details-2026-2027.md](research-details-2026-2027.md). Jahresparameter getrennt in `packages/core/src/params.ts` (Regelwerke `at-2026-0.3.0`, `at-2027-0.4.0`). Quellen sind ausschließlich jahresbezogen in den Jahresparametern hinterlegt; ein Ergebnis für 2027 nennt keine Fassung oder Quelle für 2026, außer ausdrücklich belegten Fundstellen (BGBl. 2026 als Kundmachung der Werte 2027, AMPFG § 2a in der Fassung 31.12.2026, Landesgesetz idF LGBl. 2026 in der Fassung 2027). Ohne Detailangaben bleiben die 2026-Beträge des Standardfalls centgenau unverändert.
+Quellen, Zitate und Status je Wert: [research-details-2026-2027.md](research-details-2026-2027.md). Jahresparameter getrennt in `packages/core/src/params.ts` (Regelwerke `at-2026-0.4.0`, `at-2027-0.5.0`). Quellen sind ausschließlich jahresbezogen in den Jahresparametern hinterlegt; ein Ergebnis für 2027 nennt keine Fassung oder Quelle für 2026, außer ausdrücklich belegten Fundstellen (BGBl. 2026 als Kundmachung der Werte 2027, AMPFG § 2a in der Fassung 31.12.2026, Landesgesetz idF LGBl. 2026 in der Fassung 2027). Ohne Detailangaben bleiben die 2026-Beträge des Standardfalls centgenau unverändert.
 
 Optionale Eingabefelder (alle anderen Felder werden abgewiesen):
 
@@ -56,9 +56,22 @@ Ergebnisvertrag, additiv: `monthlyVaries`, `monthlyPeriods` (Kalendermonate mit 
 
 `region`: eines der neun Länder (`burgenland`, `carinthia`, `lower-austria`, `upper-austria`, `salzburg`, `styria`, `tyrol`, `vorarlberg`, `vienna`) oder `other` (jedes Land außer Wien). `other` wird nur aufgelöst, solange alle acht Länder einen belegten, einheitlichen Satz haben. Der Wohnbauförderungsbeitrag ist 2026 und 2027 für alle Länder im Landesrecht belegt.
 
-ALV 2027 für ab 1.1.2027 begonnene Dienstverhältnisse über 2.539 bis 2.751 EUR (laufende Beitragsgrundlage einschließlich Sachbezug oder Sonderzahlung): strittig zwischen Wortlaut des § 11 Abs. 6 AMPFG (2 Prozent) und Gesetzesmaterialien 49/AAA XXVIII. GP sowie Tarifsystem des Dachverbands (2,95 Prozent). Ohne fachliche Freigabe kein Ergebnis (`unsupported` mit Begründung), alle übrigen Fälle 2027 werden berechnet. Regelwerk 2027 deshalb `at-2027-0.4.0`.
+ALV 2027 für ab 1.1.2027 begonnene Dienstverhältnisse über 2.539 bis 2.751 EUR (laufende Beitragsgrundlage einschließlich Sachbezug oder Sonderzahlung): strittig zwischen Wortlaut des § 11 Abs. 6 AMPFG (2 Prozent) und Gesetzesmaterialien 49/AAA XXVIII. GP sowie Tarifsystem des Dachverbands (2,95 Prozent). Ohne fachliche Freigabe kein Ergebnis (`unsupported` mit Begründung), alle übrigen Fälle 2027 werden berechnet. Regelwerk 2027 seit dieser Sperre `at-2027-0.4.0`, mit geringfügiger Beschäftigung `at-2027-0.5.0`.
 
 Gesperrt: Dienstgeberkosten, ALV 2027 für neue Dienstverhältnisse über 2.539 bis 2.751 EUR, Familienbonus 75/25 nach Vollendung des 18. Lebensjahres, Begrenzung nach § 53 Abs. 1 ASVG, Werkverkehr und Jobticket.
+
+## Erweiterung: geringfügige Beschäftigung (einfacher Fall)
+
+Quellen, Zitate, Fassungsdaten und Status: [research-marginal-2026-2027.md](research-marginal-2026-2027.md). Geringfügigkeitsgrenze 2026 und 2027 je 551,10 EUR monatlich (§ 5 Abs. 2 ASVG mit § 810 Abs. 3 bzw. § 824 Abs. 2a ASVG). Grenze einschließlich: 551,10 ist geringfügig, 551,11 vollversichert.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `marginalEmployment` | `{ noOtherEmployment, noOtherIncome, noExceptionCase }`, jeweils boolean. Pflicht und nur zulässig bei einem Monatsentgelt (Geldbezug plus Sachbezug, § 49 Abs. 1 ASVG) bis zur Grenze. Alle `true`: Berechnung. Ein `false`: `unsupported` ohne Beträge. Fehlend unter der Grenze: `unsupported` mit neutraler Meldung („kann … sein“), weil Lehrverhältnisse (§ 4 Abs. 1 Z 2 ASVG) und die Fälle des § 5 Abs. 3 ASVG trotz gleichen Betrags nicht geringfügig sind. Vorhanden über der Grenze: `invalid`. |
+| `noExceptionCase` | Bestätigt zugleich: kein Lehrverhältnis, keine Hausbesorgertätigkeit (§ 5 Abs. 3 Z 2), keine Kurzarbeit und kein Beginn, Ende oder Unterbrechung im Lauf eines Kalendermonats (§ 5 Abs. 3 Z 1 ASVG), also nur volle Monate. Beide Oberflächen verlangen diese Bestätigung ausdrücklich. |
+
+Rechenweg: Dienstnehmer-SV in allen 14 Bezügen 0 (nur Unfallversicherung, Dienstgeber), Lohnsteuer mit den regulären Formeln (laufend § 66, Sonderzahlungen § 67 Abs. 1 Freigrenze), muss 0 ergeben, sonst `unsupported`. Netto = Brutto nur für die laufende Auszahlung unter den bestätigten Voraussetzungen. Spätere ÖGK-Vorschreibungen sind nur möglich bei geringfügiger Beschäftigung neben Vollversicherung (§ 53a Abs. 3 ASVG) oder wenn mehrere geringfügige Beschäftigungen zusammen die Grenze übersteigen (§§ 471f ff. ASVG); eine Pflichtveranlagung (§ 41 Abs. 1 EStG) setzt weitere Einkünfte voraus. Beides ist durch die Bestätigungen ausgeschlossen. Eine Antragsveranlagung bleibt immer möglich, führt aus diesem Bezug allein aber zu keiner Einkommensteuer. Detailangaben (Sachbezug, Freibetrag, Familienbonus, AVAB/AEAB, Pendler) werden im geringfügigen Zweig abgewiesen. Ergebnis additiv `employmentType` und `marginalThresholdMonthly`. Übersteigen Geld- und Sachbezug zusammen die Grenze bei einem Geldbezug unter 551,11 EUR (etwa 500 + 100), ist das keine geringfügige Beschäftigung; der vollversicherte Zweig unterstützt diesen Geldbezug nicht, daher `unsupported` mit Begründung statt geschätzter Beträge. Keine Arbeiterkammerumlage: abgeleitet aus § 61 Abs. 2 bis 4 AKG mit § 7 Z 3 lit. a und § 58 Abs. 2 ASVG, nicht aus § 17 Abs. 2 AKG.
+
+Eingabe als Jahresbrutto (Oberflächen): Jahresbetrag = 14 gleiche Bezüge, Grenzprüfung auf dem Monatsbezug (Jahresbetrag / 14). 14 × 551,10 = 7.715,40 EUR ist der höchste geringfügige Jahresbetrag in diesem Modell.
 
 ## Noch offen
 

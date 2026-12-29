@@ -81,3 +81,48 @@ for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844
     expect(await page.evaluate(() => ({local:localStorage.length, session:sessionStorage.length}))).toEqual({local:0,session:0});
   });
 }
+for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+  test(`marginal employment ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/');
+    // Below the threshold without the marginal selection the core refuses to compute.
+    await page.getByLabel('Monatliches Bruttogehalt').fill('551,10');
+    await page.getByRole('button', { name: 'Netto berechnen' }).click();
+    await expect(page.getByRole('heading', { name: 'Noch nicht verfügbar' })).toBeVisible();
+    await expect(page.getByTestId('net-amount')).toHaveCount(0);
+    await page.getByLabel(/Geringfügig \(bis €\s551,10 Monatsbrutto im Jahr 2026/).check();
+    await page.getByRole('button', { name: 'Netto berechnen' }).click();
+    await expect(page.getByRole('alert')).toContainText('alle drei Voraussetzungen');
+    await expect(page.getByTestId('net-amount')).toHaveCount(0);
+    await page.getByLabel(/keine weitere Beschäftigung/).check();
+    await page.getByLabel(/Keine weiteren Einkünfte/).check();
+    // The exception confirmation names full months (ASVG § 5 Abs. 3 Z 1) and is mandatory.
+    await expect(page.getByLabel(/Kein Lehrverhältnis/)).toHaveAccessibleName(/nur volle Monate/);
+    await page.getByLabel(/Kein Lehrverhältnis/).check();
+    await page.getByRole('button', { name: 'Netto berechnen' }).click();
+    await expect(page.getByTestId('net-amount')).toHaveText(/551,10/);
+    await expect(page.getByTestId('marginal-note')).toContainText('Das gilt nur, solange');
+    await expect(page.getByTestId('marginal-note')).not.toContainText('nur bei weiteren');
+    await page.getByRole('group', { name: 'Ergebniszeitraum' }).getByRole('button', { name: 'Gesamtes Jahr' }).click();
+    await expect(page.getByTestId('net-amount')).toHaveText(/7\.715,40/);
+    // One cent above: not marginal, the core explains instead of switching silently.
+    await page.getByLabel('Monatliches Bruttogehalt').fill('551,11');
+    await page.getByRole('button', { name: 'Netto berechnen' }).click();
+    await expect(page.getByText('keine geringfügige Beschäftigung', { exact: false })).toBeVisible();
+    await expect(page.getByTestId('net-amount')).toHaveCount(0);
+    // Regression: 500 cash plus 100 benefit is Entgelt 600 (ASVG § 49 Abs. 1), never claimed as marginal.
+    await page.getByLabel('Monatliches Bruttogehalt').fill('500');
+    await page.getByLabel(/Vollversichert/).check();
+    await page.locator('details.advanced summary').click();
+    await page.getByLabel('Sachbezug pro Monat (bewertet)').fill('100');
+    await page.getByRole('button', { name: 'Netto berechnen' }).click();
+    await expect(page.getByText(/600 €.*keine geringfügige Beschäftigung/)).toBeVisible();
+    await expect(page.getByText(/kann 20\d\d eine geringfügige/)).toHaveCount(0);
+    await expect(page.getByTestId('net-amount')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/marginal-${viewport.width}.png`, fullPage: true });
+    expect(errors).toEqual([]);
+  });
+}

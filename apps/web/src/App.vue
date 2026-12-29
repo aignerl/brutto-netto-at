@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import { formatMoney, formatMonths, normalizeGross, normalizeOptionalAmount, runCalculation, YEARS, type ExperimentalResult, type Request, type Result } from './adapter';
+import { formatMoney, formatMonths, marginalThreshold, normalizeGross, normalizeOptionalAmount, runCalculation, YEARS, type ExperimentalResult, type Request, type Result } from './adapter';
 type StateId = Exclude<Request['region'], 'other'>;
 type Share = '1' | '0.5' | '0.75' | '0.25';
 interface ChildForm { share: Share; underFrom: number; underTo: number; hasUnder: boolean; hasOver: boolean; overFrom: number; overTo: number }
@@ -14,6 +14,10 @@ const states: { id: StateId; label: string }[] = [
   { id: 'tyrol', label: 'Tirol' }, { id: 'vorarlberg', label: 'Vorarlberg' }, { id: 'vienna', label: 'Wien' },
 ];
 const employmentStart = ref<'' | 'on-or-before-2026-12-31' | 'from-2027-01-01'>('');
+// Marginal employment: the core decides by the year's threshold; the UI only forwards explicit confirmations.
+const employmentType = ref<'full' | 'marginal'>('full');
+const marginal = reactive({ noOtherEmployment: false, noOtherIncome: false, noExceptionCase: false });
+const thresholdLabel = computed(() => { const t = marginalThreshold(year.value); return t ? formatMoney(t) : 'nicht hinterlegt'; });
 const details = reactive({
   category: 'salaried' as 'salaried' | 'wage-earner',
   benefit: '', allowance: '',
@@ -36,7 +40,7 @@ const activeAmounts = computed(() => {
 });
 const viewLabels = { monthly: 'Laufender Monat', first: '13. Bezug', second: '14. Bezug', annual: 'Gesamtes Jahr' };
 const rows = [{ key: 'gross', label: 'Brutto' }, { key: 'socialInsurance', label: 'Sozialversicherung' }, { key: 'incomeTax', label: 'Lohnsteuer' }, { key: 'net', label: 'Netto' }] as const;
-watch([year, gross, state, employmentStart, details], () => { result.value = null; inputError.value = ''; }, { deep: true });
+watch([year, gross, state, employmentStart, employmentType, marginal, details], () => { result.value = null; inputError.value = ''; }, { deep: true });
 watch(year, y => { if (y < 2027) { employmentStart.value = ''; details.children.forEach(c => { if (c.share === '0.75' || c.share === '0.25') c.share = '1'; }); } });
 function addChild() { details.children.push({ share: '1', hasUnder: true, underFrom: 1, underTo: 12, hasOver: false, overFrom: 1, overTo: 12 }); }
 function removeChild(i: number) { details.children.splice(i, 1); }
@@ -50,6 +54,11 @@ function submit() {
   if (benefit === null || allowance === null) return fail('Sachbezug und Freibetrag: leer lassen oder Betrag mit höchstens zwei Nachkommastellen, ohne Tausendertrennzeichen.');
   const request: Request = { year: year.value, grossMonthly: amount, region: state.value, employmentCategory: details.category };
   if (year.value >= 2027 && employmentStart.value) request.employmentStart = employmentStart.value;
+  if (employmentType.value === 'marginal') {
+    if (!marginal.noOtherEmployment || !marginal.noOtherIncome || !marginal.noExceptionCase)
+      return fail('Geringfügige Beschäftigung: Berechnet wird nur der einfache Fall. Bitte alle drei Voraussetzungen bestätigen, sonst ist kein Ergebnis möglich.');
+    request.marginalEmployment = { ...marginal };
+  }
   if (benefit !== undefined) request.benefitInKindMonthly = benefit;
   if (allowance !== undefined) request.taxAllowanceAnnual = allowance;
   if (details.specialPaymentRollup) request.specialPaymentRollup = true;
@@ -82,10 +91,20 @@ function submit() {
       <form class="input-panel panel" @submit.prevent="submit" novalidate>
         <div class="panel-kicker">01 / DEINE ANGABEN</div>
         <h2>Dein Gehalt im Überblick</h2>
-        <p class="subtle">Ganzjährig vollversichert, unter 60, 551,11 bis 12.500 € Monatsbrutto. Optionale Angaben unter „Weitere Faktoren“.</p>
+        <p class="subtle">Ganzjährig, zwölf gleiche Monatsbezüge plus zwei Sonderzahlungen. Vollversichert unter 60 bis 12.500 € Monatsbrutto oder geringfügig (einfacher Fall). Optionale Angaben unter „Weitere Faktoren“.</p>
+        <fieldset class="employment-type"><legend>Art der Beschäftigung</legend>
+          <label><input v-model="employmentType" type="radio" value="full" name="employment-type"> Vollversichert (über der Geringfügigkeitsgrenze)</label>
+          <label><input v-model="employmentType" type="radio" value="marginal" name="employment-type"> Geringfügig (bis {{ thresholdLabel }} Monatsbrutto im Jahr {{ year }})</label>
+          <div v-if="employmentType === 'marginal'" class="marginal-confirm">
+            <p class="field-help">Nur ein einziges geringfügiges Dienstverhältnis über volle Kalendermonate. Die Grenze gilt für das laufende Monatsentgelt aus Geld- und Sachbezügen, Sonderzahlungen zählen nicht mit. Ohne alle drei Bestätigungen wird nicht gerechnet.</p>
+            <label><input v-model="marginal.noOtherEmployment" type="checkbox"> Im ganzen Jahr keine weitere Beschäftigung (auch keine zweite geringfügige)</label>
+            <label><input v-model="marginal.noOtherIncome" type="checkbox"> Keine weiteren Einkünfte (z. B. Pension, Arbeitslosengeld, Kinderbetreuungsgeld, selbständige Einkünfte)</label>
+            <label><input v-model="marginal.noExceptionCase" type="checkbox"> Kein Lehrverhältnis, keine Hausbesorgertätigkeit, keine Kurzarbeit, und das Dienstverhältnis beginnt oder endet nicht im Lauf eines Kalendermonats (nur volle Monate)</label>
+          </div>
+        </fieldset>
         <label for="gross" class="field-label">Monatliches Bruttogehalt</label>
         <div class="money-input"><input id="gross" v-model="gross" inputmode="decimal" type="text" autocomplete="off" spellcheck="false" aria-describedby="gross-help input-error" :aria-invalid="!!inputError"><span aria-hidden="true">EUR</span></div>
-        <p id="gross-help" class="field-help">12 Monatsgehälter plus 2 Sonderzahlungen in Höhe je eines Monatsbruttos. Eingabe ohne Tausendertrennzeichen.</p>
+        <p id="gross-help" class="field-help">12 Monatsgehälter plus 2 Sonderzahlungen in Höhe je eines Monatsbruttos. Ob die Beschäftigung geringfügig sein kann, entscheidet das laufende Monatsentgelt einschließlich Sachbezug. Eingabe ohne Tausendertrennzeichen.</p>
         <div class="field-grid">
           <div><label for="year" class="field-label">Berechnungsjahr</label><select id="year" v-model="year"><option v-for="y in YEARS" :key="y" :value="y">{{ y }} · experimentell</option></select></div>
           <div><label for="state" class="field-label">Bundesland des Beschäftigungsorts</label><select id="state" v-model="state"><option v-for="s in states" :key="s.id" :value="s.id">{{ s.label }}</option></select></div>
@@ -129,7 +148,7 @@ function submit() {
             <button type="button" class="link-button" @click="addChild">Kind hinzufügen</button>
             <p class="field-help">75 % / 25 % erst ab 2027 und nur ohne Kind unter vier Jahren im Haushalt. Kindermehrbetrag nur in der Veranlagung.</p>
           </fieldset>
-          <p class="field-help">Nicht unterstützt: unterjähriger Eintritt oder Austritt, Lehrverhältnisse, Altersbefreiungen, Mehrfachbeschäftigung, Dienstgeberkosten, Netto-Brutto-Suche.</p>
+          <p class="field-help">Nicht unterstützt: unterjähriger Eintritt oder Austritt, Lehrverhältnisse, Altersbefreiungen, Mehrfachbeschäftigung, Detailangaben bei geringfügiger Beschäftigung, Dienstgeberkosten, Netto-Brutto-Suche.</p>
         </details>
         <p v-if="inputError" id="input-error" role="alert" class="error-message">{{ inputError }}</p>
         <button type="submit" class="calculate-button">Netto berechnen <span aria-hidden="true">→</span></button>
@@ -139,7 +158,8 @@ function submit() {
       <section class="result-panel panel" aria-label="Berechnungsergebnis" aria-live="polite" aria-atomic="true">
         <div class="panel-kicker">02 / DEIN ERGEBNIS</div>
         <template v-if="success && activeAmounts">
-          <div class="result-heading"><h2>{{ viewLabels[view] }}</h2><span class="small-badge">{{ success.year }} · experimentell</span></div>
+          <div class="result-heading"><h2>{{ viewLabels[view] }}</h2><span class="small-badge">{{ success.year }} · {{ success.employmentType === 'marginal' ? 'geringfügig · ' : '' }}experimentell</span></div>
+          <p v-if="success.employmentType === 'marginal'" class="field-help" data-testid="marginal-note">Geringfügige Beschäftigung: Bei der laufenden Auszahlung entspricht Netto dem Brutto. Das gilt nur, solange dies dein einziges Dienstverhältnis ist und du keine weiteren Einkünfte hast. Sonst sind nachträgliche Beitragsvorschreibungen der ÖGK oder eine Pflichtveranlagung möglich, die hier nicht berechnet werden.</p>
           <p class="net-label">Netto {{ view === 'annual' ? 'im Jahr' : view === 'monthly' ? 'im laufenden Monat' : 'dieser Sonderzahlung' }}</p>
           <p class="net-amount" :class="{ 'amount-long': formatMoney(activeAmounts.net).length > 16 }" data-testid="net-amount">{{ formatMoney(activeAmounts.net) }}</p>
           <div class="result-tabs" role="group" aria-label="Ergebniszeitraum">
@@ -161,7 +181,7 @@ function submit() {
 
     <section id="scope" class="scope shell">
       <div class="section-intro"><div class="panel-kicker">BEWUSST KLAR BEGRENZT</div><h2>Ein Standardfall.<br>Keine versteckten Annahmen.</h2></div>
-      <div class="scope-content"><p>Diese experimentelle Version betrachtet die Jahre 2026 und 2027 mit zwölf gleich hohen laufenden Bruttobezügen und zwei Sonderzahlungen in derselben Bruttohöhe. Optional: Familienbonus Plus, Alleinverdiener-/Alleinerzieherabsetzbetrag, Pendlerpauschale und Pendlereuro, Sachbezug und Freibetrag laut Mitteilung. Keine Altersbefreiungen, kein unterjähriger Eintritt, keine Dienstgeberkosten.</p><p class="scope-warning">Noch nicht unabhängig fachlich freigegeben. Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden. Abweichende Beschäftigungs- und Lebenssituationen sind nicht abgedeckt.</p></div>
+      <div class="scope-content"><p>Diese experimentelle Version betrachtet die Jahre 2026 und 2027 mit zwölf gleich hohen laufenden Bruttobezügen und zwei Sonderzahlungen in derselben Bruttohöhe. Optional: Familienbonus Plus, Alleinverdiener-/Alleinerzieherabsetzbetrag, Pendlerpauschale und Pendlereuro, Sachbezug und Freibetrag laut Mitteilung. Geringfügige Beschäftigung nur im einfachen Fall eines einzigen Dienstverhältnisses ohne weitere Beschäftigungen oder Einkünfte und ohne Detailangaben. Keine Altersbefreiungen, kein unterjähriger Eintritt, keine Dienstgeberkosten.</p><p class="scope-warning">Noch nicht unabhängig fachlich freigegeben. Nicht für Lohnabrechnungen oder finanzielle Entscheidungen verwenden. Abweichende Beschäftigungs- und Lebenssituationen sind nicht abgedeckt.</p></div>
     </section>
     <section id="transparency" class="transparency shell" aria-label="Transparenz und Datenschutz">
       <article><span class="card-number">01</span><h3>Lokal statt Cloud</h3><p>Deine Eingaben werden im Browser verarbeitet. Keine Übertragung an einen Rechenserver, kein Konto, keine Analysewerkzeuge und keine Speicherung durch diese Anwendung. Nach dem Neuladen sind deine Eingaben weg.</p></article>
