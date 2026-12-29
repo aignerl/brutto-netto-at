@@ -23,7 +23,7 @@ describe('2026 component calculations (not independent payroll approval)',()=>{
  it.each([['2225','0.00'],['2225.01','22.25'],['2427','24.27'],['2427.01','48.54'],['2630','52.60'],['2630.01','77.59']])('ALV boundary %s', (g,expected)=>{
   expect(result(g).breakdown.monthlySocialInsurance.unemployment).toBe(expected);
  });
- it.each(['1999.99','12500.01','1000'])('rejects unimplemented ranges %s',grossMonthly=>{
+ it.each(['551.10','12500.01','1'])('rejects unimplemented ranges %s',grossMonthly=>{
   expect(calculate({year:2026,grossMonthly,region:'other'}).status).toBe('unsupported');
  });
  it('isolates Decimal settings from consuming applications',()=>{

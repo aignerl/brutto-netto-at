@@ -45,7 +45,7 @@ export interface YearParameters {
   /** § 63 Abs. 1 EStG: no notice below this annual amount. */
   minTaxAllowance: string;
   /** § 67 Abs. 1 EStG. */
-  special: { allowance: string; rate: string };
+  special: { allowance: string; rate: string; sixthExemption: string; rollupBaseFloor: string };
   /** ASVG § 45 Abs. 1 (30 days) and § 54 Abs. 1 (60 days). */
   insuranceCapMonthly: string;
   insuranceCapSpecialAnnual: string;
@@ -106,6 +106,8 @@ const commonSources = (date: string) => [
   { title: `EStG § 62 und § 63: Abzüge, Freibetragsbescheid (Fassung ${date})`, url: RIS(ESTG, '63', date) },
   { title: `EStG § 66: Lohnsteuertarif (Fassung ${date})`, url: RIS(ESTG, '66', date) },
   { title: `EStG § 67: Sonderzahlungen (Fassung ${date})`, url: RIS(ESTG, '67', date) },
+  { title: `EStG § 77 Abs. 4: Freiwillige Sonderzahlungsaufrollung (Fassung ${date})`, url: RIS(ESTG, '77', date) },
+  { title: `ASVG § 5: Abgrenzung zur geringfügigen Beschäftigung (Fassung ${date})`, url: RIS(ASVG, '5', date) },
   { title: `EStG § 106: Kinder, (Ehe-)Partner (Fassung ${date})`, url: RIS(ESTG, '106', date) },
   { title: `EStG § 129: Familienbonus und Absetzbeträge beim Arbeitgeber (Fassung ${date})`, url: RIS(ESTG, '129', date) },
   { title: `ASVG § 51: Beitragssätze (Fassung ${date})`, url: RIS(ASVG, '51', date) },
@@ -123,20 +125,21 @@ const HOUSING_2027 = housing('2027-01-01');
 
 export const YEARS: Readonly<Record<number, YearParameters>> = Object.freeze({
   2026: {
-    year: 2026, ruleVersion: 'at-2026-0.2.0',
+    year: 2026, ruleVersion: 'at-2026-0.3.0',
     taxBands: [['13539', '0'], ['21992', '0.2'], ['36458', '0.3'], ['70365', '0.4'], ['104859', '0.48'], ['1000000', '0.5']],
     topRate: '0.55', advertisingFlatRate: '132',
     trafficCredit: '496', increasedTrafficCredit: { amount: '853', fullUpTo: '15069', phaseOutEnd: '16056' },
     commuterEuroPerKm: '6', commuterAllowance,
     soleEarnerCredit: { one: '612', two: '828', each: '273' }, soleEarnerPartnerIncomeLimit: '7411',
     familyBonus: { under18: '166.68', over18: '58.34' }, familyBonusShares: ['1', '0.5'],
-    minTaxAllowance: '90', special: { allowance: '620', rate: '0.06' },
+    minTaxAllowance: '90', special: { allowance: '620', rate: '0.06', sixthExemption: '2615', rollupBaseFloor: '2490' },
     insuranceCapMonthly: '6930', insuranceCapSpecialAnnual: '13860',
     health: '0.0387', pension: '0.1025', chamber: '0.005', housing: HOUSING_2026,
     unemployment: { kind: 'single', bands: [['2225', '0'], ['2427', '0.01'], ['2630', '0.02']], top: '0.0295' },
     warnings: [],
     sources: [
       ...commonSources('2026-01-01'),
+      { title: 'Inflationsanpassungsverordnung 2026, § 3', url: 'https://www.ris.bka.gv.at/eli/bgbl/II/2025/191' },
       { title: 'ÖGK: Arbeitslosenversicherung bei geringem Einkommen 2026', url: 'https://www.oegk.at/cdscontent/?contentid=10007.904620&portal=oegkdgportal' },
       { title: 'Dachverband: Beitragsrechtliche Werte 2026', url: 'https://www.sozialversicherung.at/cdscontent/load?contentid=10008.806858' },
       { title: 'ÖGK: Wohnbauförderungsbeitrag (Stand 2026)', url: 'https://www.oegk.at/cdscontent/?contentid=10007.905054&portal=oegkdgportal' },
@@ -144,7 +147,7 @@ export const YEARS: Readonly<Record<number, YearParameters>> = Object.freeze({
     ],
   },
   2027: {
-    year: 2027, ruleVersion: 'at-2027-0.3.0',
+    year: 2027, ruleVersion: 'at-2027-0.4.0',
     // BGBl. II Nr. 260/2026 (Inflationsanpassungsverordnung 2027) § 3.
     taxBands: [['13846', '0'], ['22491', '0.2'], ['37285', '0.3'], ['71960', '0.4'], ['107236', '0.48'], ['1000000', '0.5']],
     topRate: '0.55', advertisingFlatRate: '132',
@@ -153,7 +156,7 @@ export const YEARS: Readonly<Record<number, YearParameters>> = Object.freeze({
     soleEarnerCredit: { one: '626', two: '847', each: '280' }, soleEarnerPartnerIncomeLimit: '7579',
     // § 129 Abs. 2 Z 4 EStG idF BGBl. I Nr. 62/2026.
     familyBonus: { under18: '166.68', over18: '58.34' }, familyBonusShares: ['1', '0.5', '0.75', '0.25'],
-    minTaxAllowance: '90', special: { allowance: '620', rate: '0.06' },
+    minTaxAllowance: '90', special: { allowance: '620', rate: '0.06', sixthExemption: '2675', rollupBaseFloor: '2547' },
     // BGBl. II Nr. 386/2026: 247,00 EUR daily; ASVG § 45 Abs. 1 (30) and § 54 Abs. 1 (60).
     insuranceCapMonthly: '7410', insuranceCapSpecialAnnual: '14820',
     // AK 0,500 % DN: Dachverband Tarifsystem Normalbetriebe, gültig ab 01.01.2027 (AKG § 61 Abs. 2: höchstens 0,5 %).
